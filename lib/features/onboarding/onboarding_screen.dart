@@ -45,7 +45,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const Spacer(),
                   TextButton(
                     onPressed: _complete,
-                    child: const Text('건너뛰기'),
+                    child: const Text('게스트로 계속하기'),
                   ),
                 ],
               ),
@@ -119,13 +119,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _complete() async {
-    await AppScope.of(context).completeOnboarding(
+    final saved = await AppScope.of(context).completeOnboarding(
       UserPreferences(
         cookingLevel: _level,
         preferredMaxCookingMinutes: 30,
         startingFlavorTagIds: _selectedFlavorIds.toList(),
       ),
     );
+    if (!saved && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('설정을 저장하지 못했어요. 다시 시도해주세요.')),
+      );
+    }
   }
 }
 

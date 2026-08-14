@@ -44,8 +44,10 @@ jobs:
 
       - name: Assemble versioned site
         run: |
-          mkdir -p pages/v1.0.0 pages/versions
+          mkdir -p pages/v1.0.0 pages/v1.1.0 pages/versions
           cp -R build/web/. pages/
+          flutter build web --release --base-href /taste-archive/v1.1.0/
+          cp -R build/web/. pages/v1.1.0/
           git worktree add --detach "$RUNNER_TEMP/taste-archive-v1.0.0" v1.0.0
           cd "$RUNNER_TEMP/taste-archive-v1.0.0"
           flutter pub get

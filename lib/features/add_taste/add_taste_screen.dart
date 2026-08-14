@@ -173,8 +173,15 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
     final image = await ImagePicker().pickImage(
         source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
     if (image == null) return;
-    final savedPath = await LocalImageStore.persist(image.path);
-    if (mounted) setState(() => _imagePath = savedPath);
+    try {
+      final savedPath = await LocalImageStore.persist(image);
+      if (mounted) setState(() => _imagePath = savedPath);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('사진을 저장하지 못했어요. 다시 시도해주세요.')),
+      );
+    }
   }
 
   void _toggle(Set<String> values, String id) {
@@ -210,12 +217,17 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
       madeRecordId: initial?.madeRecordId,
     );
     final state = AppScope.of(context);
-    if (_editing) {
-      await state.updateTaste(entry);
+    final saved =
+        _editing ? await state.updateTaste(entry) : await state.addTaste(entry);
+    if (!mounted) return;
+    if (saved) {
+      Navigator.of(context).pop();
     } else {
-      await state.addTaste(entry);
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.persistenceMessage ?? '저장하지 못했어요.')),
+      );
     }
-    if (mounted) Navigator.of(context).pop();
   }
 }
 

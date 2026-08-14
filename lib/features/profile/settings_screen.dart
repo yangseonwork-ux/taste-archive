@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../state/auth_scope.dart';
+import '../../state/sync_scope.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthScope.maybeOf(context);
+    final sync = SyncScope.maybeOf(context);
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -18,20 +22,22 @@ class SettingsScreen extends StatelessWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        children: const [
-          _InfoTile(
+        children: [
+          const _InfoTile(
             icon: Icons.phone_iphone_rounded,
             title: 'Local Data',
-            description: '현재 기록과 사진은 이 기기에 안전하게 저장됩니다.',
+            description: '기록은 먼저 이 기기에 저장되어 오프라인에서도 사용할 수 있습니다.',
           ),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           _InfoTile(
             icon: Icons.cloud_outlined,
             title: 'Sync',
-            description: '계정 동기화와 백업은 다음 버전에서 연결할 예정입니다.',
+            description: auth?.isSignedIn == true
+                ? sync?.statusLabel ?? '클라우드 연결됨'
+                : '계정을 연결하면 기록과 사진을 비공개 클라우드에 백업합니다.',
           ),
-          SizedBox(height: 12),
-          _InfoTile(
+          const SizedBox(height: 12),
+          const _InfoTile(
             icon: Icons.info_outline_rounded,
             title: 'Taste Archive V1',
             description: '좋았던 맛을 모으며 나의 취향을 발견하는 개인적인 Taste Journal.',

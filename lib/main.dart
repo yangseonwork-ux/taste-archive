@@ -1,12 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'core/config/supabase_config.dart';
+import 'core/platform/recovery_redirect.dart';
+import 'data/auth/supabase_auth_gateway.dart';
 import 'data/repositories/local_taste_repository.dart';
+import 'data/repositories/mock_recipe_repository.dart';
+import 'data/repositories/supabase_cloud_archive_store.dart';
 import 'state/app_state.dart';
+import 'state/auth_controller.dart';
+import 'state/sync_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final state = AppState(repository: LocalTasteRepository());
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+  final client = Supabase.instance.client;
+  final state = AppState(
+    repository: LocalTasteRepository(),
+    recipeRepository: const MockRecipeRepository(),
+  );
   await state.initialize();
-  runApp(TasteArchiveApp(state: state));
+  final authController = AuthController(
+    gateway: SupabaseAuthGateway(
+      client: client,
+      emailRedirectUrl: SupabaseConfig.emailRedirectUrl,
+    ),
+    initialPasswordRecovery: isPasswordRecoveryRedirect,
+  )..initialize();
+  final syncController = SyncController(
+    authController: authController,
+    appState: state,
+    cloudStore: SupabaseCloudArchiveStore(client: client),
+  )..initialize();
+  runApp(TasteArchiveApp(
+    state: state,
+    authController: authController,
+    syncController: syncController,
+  ));
 }

@@ -43,8 +43,19 @@ class TasteDetailScreen extends StatelessWidget {
                     ));
                   }
                   if (value == 'delete') {
-                    await state.deleteTaste(current.id);
-                    if (context.mounted) Navigator.of(context).pop();
+                    final deleted = await state.deleteTaste(current.id);
+                    if (!context.mounted) return;
+                    if (deleted) {
+                      Navigator.of(context).pop();
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            state.persistenceMessage ?? '기록을 삭제하지 못했어요.',
+                          ),
+                        ),
+                      );
+                    }
                   }
                 },
                 itemBuilder: (_) => const [

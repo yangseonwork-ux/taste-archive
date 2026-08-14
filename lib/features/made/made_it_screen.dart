@@ -138,14 +138,16 @@ class _MadeItScreenState extends State<MadeItScreen> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await AppScope.of(context).addMadeRecord(
+    final state = AppScope.of(context);
+    final saved = await state.addMadeRecord(
       recipe: widget.recipe,
       rating: _rating,
       memo: _memoController.text.trim(),
       wouldMakeAgain: _again,
       imagePath: _imagePath,
     );
-    if (mounted) {
+    if (!mounted) return;
+    if (saved) {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
       navigator
@@ -153,6 +155,11 @@ class _MadeItScreenState extends State<MadeItScreen> {
         ..pop();
       messenger.showSnackBar(
           const SnackBar(content: Text('만들어본 맛이 Taste Profile에 반영됐어요.')));
+    } else {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.persistenceMessage ?? '기록을 저장하지 못했어요.')),
+      );
     }
   }
 
@@ -163,7 +170,14 @@ class _MadeItScreenState extends State<MadeItScreen> {
       maxWidth: 1800,
     );
     if (image == null) return;
-    final savedPath = await LocalImageStore.persist(image.path);
-    if (mounted) setState(() => _imagePath = savedPath);
+    try {
+      final savedPath = await LocalImageStore.persist(image);
+      if (mounted) setState(() => _imagePath = savedPath);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('사진을 저장하지 못했어요. 다시 시도해주세요.')),
+      );
+    }
   }
 }

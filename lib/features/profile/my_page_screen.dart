@@ -5,6 +5,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../domain/models/user_data.dart';
 import '../../state/app_scope.dart';
+import '../../state/auth_scope.dart';
+import '../../state/sync_scope.dart';
+import '../auth/account_screen.dart';
 import 'made_records_screen.dart';
 import 'settings_screen.dart';
 import 'taste_profile_screen.dart';
@@ -16,6 +19,8 @@ class MyPageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final auth = AuthScope.maybeOf(context);
+    final sync = SyncScope.maybeOf(context);
     return CustomScrollView(
       slivers: [
         SliverSafeArea(
@@ -52,6 +57,19 @@ class MyPageScreen extends StatelessWidget {
                 ]),
               ),
               const SizedBox(height: 20),
+              if (auth != null && sync != null)
+                _MenuTile(
+                  icon: auth.isSignedIn
+                      ? Icons.cloud_done_outlined
+                      : Icons.cloud_outlined,
+                  title: auth.isSignedIn ? 'Cloud Sync' : 'Account & Sync',
+                  description: auth.isSignedIn
+                      ? '${auth.account?.email ?? ''} · ${sync.statusLabel}'
+                      : '계정을 연결해 여러 기기에서 기록 이어보기',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AccountScreen()),
+                  ),
+                ),
               _MenuTile(
                 icon: Icons.auto_awesome_rounded,
                 title: 'Your Taste',
@@ -137,11 +155,24 @@ class MyPageScreen extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () async {
-                      await state.updatePreferences(state.preferences.copyWith(
-                        cookingLevel: level,
-                        preferredMaxCookingMinutes: minutes.round(),
-                      ));
-                      if (context.mounted) Navigator.pop(context);
+                      final saved = await state.updatePreferences(
+                        state.preferences.copyWith(
+                          cookingLevel: level,
+                          preferredMaxCookingMinutes: minutes.round(),
+                        ),
+                      );
+                      if (!context.mounted) return;
+                      if (saved) {
+                        Navigator.pop(context);
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              state.persistenceMessage ?? '설정을 저장하지 못했어요.',
+                            ),
+                          ),
+                        );
+                      }
                     },
                     child: const Text('저장'),
                   ),
