@@ -6,12 +6,17 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/brand_mark.dart';
 import '../features/auth/password_recovery_screen.dart';
+import '../features/auth/entry_login_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../state/app_scope.dart';
 import '../state/app_state.dart';
 import '../state/auth_controller.dart';
 import '../state/auth_scope.dart';
+import '../state/entry_controller.dart';
+import '../state/entry_scope.dart';
+import '../state/home_greeting_controller.dart';
+import '../state/home_greeting_scope.dart';
 import '../state/sync_controller.dart';
 import '../state/sync_scope.dart';
 
@@ -21,11 +26,15 @@ class TasteArchiveApp extends StatelessWidget {
     required this.state,
     this.authController,
     this.syncController,
+    this.entryController,
+    this.homeGreetingController,
   });
 
   final AppState state;
   final AuthController? authController;
   final SyncController? syncController;
+  final EntryController? entryController;
+  final HomeGreetingController? homeGreetingController;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +47,14 @@ class TasteArchiveApp extends StatelessWidget {
     final sync = syncController;
     if (sync != null) {
       child = SyncScope(controller: sync, child: child);
+    }
+    final homeGreeting = homeGreetingController;
+    if (homeGreeting != null) {
+      child = HomeGreetingScope(controller: homeGreeting, child: child);
+    }
+    final entry = entryController;
+    if (entry != null) {
+      child = EntryScope(controller: entry, child: child);
     }
     final auth = authController;
     if (auth != null) {
@@ -79,11 +96,24 @@ class _AppGateState extends State<_AppGate> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final auth = AuthScope.maybeOf(context);
-    if (_showSplash || state.isLoading) {
+    final entry = EntryScope.maybeOf(context);
+    final sync = SyncScope.maybeOf(context);
+    if (_showSplash || state.isLoading || (entry?.isLoading ?? false)) {
       return const _BrandSplashScreen();
     }
     if (auth?.needsPasswordUpdate ?? false) {
       return const PasswordRecoveryScreen();
+    }
+    if ((auth?.isSignedIn ?? false) &&
+        sync != null &&
+        !sync.initialSyncComplete) {
+      return const _BrandSplashScreen();
+    }
+    if (auth != null &&
+        !auth.isSignedIn &&
+        entry != null &&
+        !entry.guestAccessChosen) {
+      return const EntryLoginScreen();
     }
     return state.onboardingComplete
         ? const AppShell()

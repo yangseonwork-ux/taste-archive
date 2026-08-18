@@ -30,6 +30,8 @@ abstract interface class AuthGateway {
     required String password,
   });
 
+  Future<void> signInWithGoogle();
+
   Future<void> requestPasswordReset(String email);
 
   Future<void> updatePassword(String password);

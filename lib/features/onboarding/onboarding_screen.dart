@@ -45,7 +45,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const Spacer(),
                   TextButton(
                     onPressed: _complete,
-                    child: const Text('게스트로 계속하기'),
+                    child: const Text('건너뛰기'),
                   ),
                 ],
               ),
@@ -53,7 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView(
                 controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
+                physics: const PageScrollPhysics(),
                 onPageChanged: (value) => setState(() => _page = value),
                 children: [
                   _WelcomePage(onNext: _next),

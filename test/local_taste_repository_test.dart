@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taste_archive/data/mock/mock_data.dart';
 import 'package:taste_archive/data/repositories/local_taste_repository.dart';
+import 'package:taste_archive/domain/models/taste_entry.dart';
 import 'package:taste_archive/domain/models/user_data.dart';
 import 'package:taste_archive/domain/repositories/taste_repository.dart';
 
@@ -46,6 +47,57 @@ void main() {
     expect(result.status, TasteDataLoadStatus.loaded);
     expect(result.data?.tastes.length, MockData.tastes.length);
     expect(result.data?.onboardingComplete, isTrue);
+  });
+
+  test('preserves an experience month when the exact day is unknown', () async {
+    final original = MockData.tastes.first.copyWith(
+      experienceDate: const TasteExperienceDate(year: 2025, month: 11),
+    );
+    final repository = LocalTasteRepository();
+    await repository.save(StoredUserData(
+      tastes: [original],
+      wantToMake: const [],
+      madeRecords: const [],
+      preferences: preferences,
+      onboardingComplete: true,
+    ));
+
+    final result = await repository.load();
+
+    expect(result.data?.tastes.single.experienceDate.year, 2025);
+    expect(result.data?.tastes.single.experienceDate.month, 11);
+    expect(result.data?.tastes.single.experienceDate.day, isNull);
+  });
+
+  test('migrates a schema 1 envelope to the optional-day date model', () async {
+    final data = sampleData();
+    final tastes = data.tastes.map((item) {
+      final json = item.toJson()..remove('experienceDate');
+      return json;
+    }).toList();
+    final envelope = jsonEncode({
+      'schemaVersion': 1,
+      'data': {
+        'tastes': tastes,
+        'wantToMake': const [],
+        'madeRecords': const [],
+        'preferences': data.preferences.toJson(),
+        'onboardingComplete': true,
+      },
+    });
+    SharedPreferences.setMockInitialValues({
+      'taste_archive_user_data_v2': envelope,
+    });
+
+    final result = await LocalTasteRepository().load();
+    final sharedPreferences = await SharedPreferences.getInstance();
+    final migrated = jsonDecode(
+      sharedPreferences.getString('taste_archive_user_data_v2')!,
+    ) as Map<String, dynamic>;
+
+    expect(result.status, TasteDataLoadStatus.migrated);
+    expect(result.data?.tastes.first.experienceDate.day, isNotNull);
+    expect(migrated['schemaVersion'], 2);
   });
 
   test('migrates legacy v1 data without deleting the original', () async {

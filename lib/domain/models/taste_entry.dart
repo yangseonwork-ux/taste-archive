@@ -11,6 +11,68 @@ enum TasteCategory {
   final String koreanLabel;
 }
 
+class TasteExperienceDate {
+  const TasteExperienceDate({
+    required this.year,
+    required this.month,
+    this.day,
+  })  : assert(month >= 1 && month <= 12),
+        assert(day == null || (day >= 1 && day <= 31));
+
+  factory TasteExperienceDate.fromLocalDateTime(DateTime value) {
+    final local = value.toLocal();
+    return TasteExperienceDate(
+      year: local.year,
+      month: local.month,
+      day: local.day,
+    );
+  }
+
+  factory TasteExperienceDate.fromJson(Map<String, dynamic> json) {
+    final year = json['year'] as int;
+    final month = json['month'] as int;
+    final day = json['day'] as int?;
+    if (year < 1 || month < 1 || month > 12) {
+      throw const FormatException('Invalid experience year or month.');
+    }
+    final lastDay = DateTime(year, month + 1, 0).day;
+    if (day != null && (day < 1 || day > lastDay)) {
+      throw const FormatException('Invalid experience day.');
+    }
+    return TasteExperienceDate(year: year, month: month, day: day);
+  }
+
+  final int year;
+  final int month;
+  final int? day;
+
+  bool get hasExactDay => day != null;
+
+  DateTime get sortDate => DateTime(year, month, day ?? 1);
+
+  String get koreanLabel =>
+      day == null ? '$year년 $month월' : '$year년 $month월 ${day!}일';
+
+  TasteExperienceDate copyWith({
+    int? year,
+    int? month,
+    int? day,
+    bool clearDay = false,
+  }) {
+    return TasteExperienceDate(
+      year: year ?? this.year,
+      month: month ?? this.month,
+      day: clearDay ? null : (day ?? this.day),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'year': year,
+        'month': month,
+        if (day != null) 'day': day,
+      };
+}
+
 class TasteEntry {
   const TasteEntry({
     required this.id,
@@ -23,7 +85,7 @@ class TasteEntry {
     required this.memo,
     required this.loved,
     required this.rating,
-    required this.experiencedAt,
+    required this.experienceDate,
     required this.createdAt,
     this.recipeId,
     this.madeRecordId,
@@ -39,7 +101,7 @@ class TasteEntry {
   final String memo;
   final bool loved;
   final double? rating;
-  final DateTime experiencedAt;
+  final TasteExperienceDate experienceDate;
   final DateTime createdAt;
   final String? recipeId;
   final String? madeRecordId;
@@ -56,6 +118,7 @@ class TasteEntry {
     String? memo,
     bool? loved,
     double? rating,
+    TasteExperienceDate? experienceDate,
   }) {
     return TasteEntry(
       id: id,
@@ -68,7 +131,7 @@ class TasteEntry {
       memo: memo ?? this.memo,
       loved: loved ?? this.loved,
       rating: rating ?? this.rating,
-      experiencedAt: experiencedAt,
+      experienceDate: experienceDate ?? this.experienceDate,
       createdAt: createdAt,
       recipeId: recipeId,
       madeRecordId: madeRecordId,
@@ -86,7 +149,11 @@ class TasteEntry {
         'memo': memo,
         'loved': loved,
         'rating': rating,
-        'experiencedAt': experiencedAt.toIso8601String(),
+        'experienceDate': experienceDate.toJson(),
+        // Kept for older cloud clients. When the exact day is unknown the
+        // legacy representation uses the first day of the month, while v2
+        // clients read experienceDate above and preserve the missing day.
+        'experiencedAt': experienceDate.sortDate.toIso8601String(),
         'createdAt': createdAt.toIso8601String(),
         'recipeId': recipeId,
         'madeRecordId': madeRecordId,
@@ -109,7 +176,13 @@ class TasteEntry {
       memo: json['memo'] as String? ?? '',
       loved: json['loved'] as bool? ?? false,
       rating: (json['rating'] as num?)?.toDouble(),
-      experiencedAt: DateTime.parse(json['experiencedAt'] as String),
+      experienceDate: json['experienceDate'] is Map
+          ? TasteExperienceDate.fromJson(
+              Map<String, dynamic>.from(json['experienceDate'] as Map),
+            )
+          : TasteExperienceDate.fromLocalDateTime(
+              DateTime.parse(json['experiencedAt'] as String),
+            ),
       createdAt: DateTime.parse(json['createdAt'] as String),
       recipeId: json['recipeId'] as String?,
       madeRecordId: json['madeRecordId'] as String?,

@@ -13,6 +13,7 @@ class _FakeAuthGateway implements AuthGateway {
   bool confirmationRequired = false;
   String? resetEmail;
   String? updatedPassword;
+  bool googleSignInStarted = false;
 
   @override
   AuthAccount? get currentAccount => account;
@@ -58,6 +59,11 @@ class _FakeAuthGateway implements AuthGateway {
   @override
   Future<void> updatePassword(String password) async {
     updatedPassword = password;
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    googleSignInStarted = true;
   }
 
   void emitPasswordRecovery() => _recoveryChanges.add(null);
@@ -124,6 +130,18 @@ void main() {
     expect(success, isFalse);
     expect(controller.isSignedIn, isFalse);
     expect(controller.message, '이메일 또는 비밀번호가 맞지 않아요.');
+
+    controller.dispose();
+    await gateway.close();
+  });
+
+  test('starts the Google OAuth flow through the auth gateway', () async {
+    final gateway = _FakeAuthGateway();
+    final controller = AuthController(gateway: gateway)..initialize();
+
+    expect(await controller.signInWithGoogle(), isTrue);
+    expect(gateway.googleSignInStarted, isTrue);
+    expect(controller.message, contains('Google'));
 
     controller.dispose();
     await gateway.close();

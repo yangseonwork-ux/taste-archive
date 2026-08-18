@@ -14,9 +14,14 @@ class TasteProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final profile = state.tasteProfile;
+    final insight = state.tasteInsight;
     final flavors = profile.favoriteFlavorIds.map(TasteTags.byId).toList();
     final textures = profile.favoriteTextureIds.map(TasteTags.byId).toList();
-    final topFlavor = flavors.isEmpty ? null : flavors.first;
+    final insightNames =
+        insight.tagIds.map((id) => TasteTags.byId(id).koreanLabel).join(' + ');
+    final tasteEvidenceCount =
+        state.tastes.where((taste) => taste.madeRecordId == null).length;
+    final totalEvidenceCount = tasteEvidenceCount + state.madeRecords.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -38,14 +43,18 @@ class TasteProfileScreen extends StatelessWidget {
                     color: AppColors.primary, size: 30),
                 const SizedBox(height: 18),
                 Text(
-                  topFlavor == null
+                  !insight.hasEvidence
                       ? '첫 번째 취향을 기다리고 있어요.'
-                      : '${topFlavor.koreanLabel} 맛을 중심으로\n부드러운 조합을 자주 좋아해요.',
+                      : insight.isCombination
+                          ? '$insightNames 조합이\n반복해서 나타났어요.'
+                          : '$insightNames 맛이\n기록에서 자주 나타났어요.',
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  '${state.tastes.length}개의 Taste와 ${state.madeRecords.length}개의 Made 기록을 바탕으로 했어요.',
+                  totalEvidenceCount == 0
+                      ? '실제 Taste와 Made 기록이 생기면 분석을 시작해요.'
+                      : '${insight.evidenceCount}개의 반복 근거 · 전체 $totalEvidenceCount개의 실제 경험을 분석했어요.',
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -56,7 +65,8 @@ class TasteProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 30),
           const SectionHeading(
-              title: 'Favorite Flavors', description: '기록에서 자주 나타난 맛'),
+              title: 'Favorite Flavors',
+              description: '기록·Loved·Made와 저장 행동을 반영한 맛'),
           const SizedBox(height: 12),
           Wrap(
             spacing: 9,
@@ -111,7 +121,7 @@ class TasteProfileScreen extends StatelessWidget {
             }),
           const SizedBox(height: 20),
           Text(
-            'Taste Profile은 태그 개수만 세지 않고 Loved, 만족도, Want to Make, Made 기록을 함께 반영합니다.',
+            'Taste Profile은 태그 개수만 세지 않고 온보딩 선택, Loved, 만족도, Want to Make, Made 기록을 가중치와 함께 반영합니다. 홈의 반복 횟수는 실제 Taste와 Made 경험만 셉니다.',
             style: Theme.of(context)
                 .textTheme
                 .bodySmall

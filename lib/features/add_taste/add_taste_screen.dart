@@ -28,6 +28,7 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
   final _flavors = <String>{};
   final _textures = <String>{};
   TasteCategory _category = TasteCategory.food;
+  late TasteExperienceDate _experienceDate;
   String _imagePath = '';
   bool _loved = false;
   bool _saving = false;
@@ -38,6 +39,8 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
   void initState() {
     super.initState();
     final entry = widget.initialEntry;
+    _experienceDate = entry?.experienceDate ??
+        TasteExperienceDate.fromLocalDateTime(DateTime.now());
     if (entry == null) return;
     _nameController.text = entry.name;
     _sourceController.text = entry.source;
@@ -93,6 +96,11 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
                 .toList(),
             onChanged: (value) =>
                 setState(() => _category = value ?? _category),
+          ),
+          const SizedBox(height: 12),
+          _ExperienceDateField(
+            value: _experienceDate,
+            onTap: _selectExperienceDate,
           ),
           const SizedBox(height: 28),
           const SectionHeading(title: 'Flavor', description: '어떤 맛이 특히 좋았나요?'),
@@ -211,7 +219,7 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
       memo: _memoController.text.trim(),
       loved: _loved,
       rating: initial?.rating,
-      experiencedAt: initial?.experiencedAt ?? now,
+      experienceDate: _experienceDate,
       createdAt: initial?.createdAt ?? now,
       recipeId: initial?.recipeId,
       madeRecordId: initial?.madeRecordId,
@@ -228,6 +236,238 @@ class _AddTasteScreenState extends State<AddTasteScreen> {
         SnackBar(content: Text(state.persistenceMessage ?? '저장하지 못했어요.')),
       );
     }
+  }
+
+  Future<void> _selectExperienceDate() async {
+    final selected = await showModalBottomSheet<TasteExperienceDate>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ExperienceDateSheet(initialValue: _experienceDate),
+    );
+    if (selected != null && mounted) {
+      setState(() => _experienceDate = selected);
+    }
+  }
+}
+
+class _ExperienceDateField extends StatelessWidget {
+  const _ExperienceDateField({required this.value, required this.onTap});
+
+  final TasteExperienceDate value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Row(
+            children: [
+              const Icon(Icons.calendar_today_outlined,
+                  size: 20, color: AppColors.primary),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('When was this?',
+                        style: AppTheme.english(
+                            size: 14, weight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('맛을 경험한 시점 · ${value.koreanLabel}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.secondaryText,
+                            )),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded,
+                  color: AppColors.secondaryText),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExperienceDateSheet extends StatefulWidget {
+  const _ExperienceDateSheet({required this.initialValue});
+
+  final TasteExperienceDate initialValue;
+
+  @override
+  State<_ExperienceDateSheet> createState() => _ExperienceDateSheetState();
+}
+
+class _ExperienceDateSheetState extends State<_ExperienceDateSheet> {
+  late int _year;
+  late int _month;
+  int? _day;
+
+  @override
+  void initState() {
+    super.initState();
+    _year = widget.initialValue.year;
+    _month = widget.initialValue.month;
+    _day = widget.initialValue.day;
+  }
+
+  int get _daysInMonth => DateUtils.getDaysInMonth(_year, _month);
+
+  @override
+  Widget build(BuildContext context) {
+    final localToday = DateTime.now().toLocal();
+    final firstYear = localToday.year - 100;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('When was this?',
+                style: AppTheme.english(size: 22, weight: FontWeight.w800)),
+            const SizedBox(height: 5),
+            Text('연도와 월은 필수이고, 정확한 날짜는 선택 사항이에요.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.secondaryText,
+                    )),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: _DateDropdown<int>(
+                    label: '연도',
+                    value: _year,
+                    values: [
+                      for (var year = localToday.year;
+                          year >= firstYear;
+                          year--)
+                        year,
+                    ],
+                    textFor: (value) => '$value년',
+                    onChanged: (value) => setState(() {
+                      _year = value;
+                      _clampDay();
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _DateDropdown<int>(
+                    label: '월',
+                    value: _month,
+                    values: [for (var month = 1; month <= 12; month++) month],
+                    textFor: (value) => '$value월',
+                    onChanged: (value) => setState(() {
+                      _month = value;
+                      _clampDay();
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    value: _day ?? 0,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '일 (선택)'),
+                    items: [
+                      const DropdownMenuItem<int>(
+                        value: 0,
+                        child: Text('모름'),
+                      ),
+                      for (var day = 1; day <= _daysInMonth; day++)
+                        DropdownMenuItem<int>(
+                          value: day,
+                          child: Text('$day일'),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _day = value == 0 ? null : value),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    _year = localToday.year;
+                    _month = localToday.month;
+                    _day = localToday.day;
+                  }),
+                  icon: const Icon(Icons.today_outlined, size: 18),
+                  label: const Text('오늘'),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _day = null),
+                  child: const Text('정확한 날짜는 기억나지 않아요'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(
+                  TasteExperienceDate(year: _year, month: _month, day: _day),
+                ),
+                child: const Text('날짜 적용하기'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _clampDay() {
+    if (_day != null && _day! > _daysInMonth) _day = _daysInMonth;
+  }
+}
+
+class _DateDropdown<T> extends StatelessWidget {
+  const _DateDropdown({
+    required this.label,
+    required this.value,
+    required this.values,
+    required this.textFor,
+    required this.onChanged,
+  });
+
+  final String label;
+  final T value;
+  final List<T> values;
+  final String Function(T value) textFor;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<T>(
+      value: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: values
+          .map((item) => DropdownMenuItem<T>(
+                value: item,
+                child: Text(textFor(item)),
+              ))
+          .toList(),
+      onChanged: (value) {
+        if (value != null) onChanged(value);
+      },
+    );
   }
 }
 

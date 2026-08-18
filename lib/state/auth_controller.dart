@@ -59,6 +59,13 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  Future<bool> signInWithGoogle() {
+    return _run(() async {
+      await _gateway.signInWithGoogle();
+      message = 'Google 로그인 화면으로 이동하고 있어요.';
+    });
+  }
+
   Future<bool> signOut() async {
     return _run(() async {
       await _gateway.signOut();
@@ -111,6 +118,10 @@ class AuthController extends ChangeNotifier {
     }
     if (raw.contains('Password should be at least')) {
       return '비밀번호는 6자 이상으로 입력해주세요.';
+    }
+    if (raw.contains('provider is not enabled') ||
+        raw.contains('Unsupported provider')) {
+      return 'Google 로그인이 아직 설정되지 않았어요.';
     }
     return '계정 연결 중 문제가 생겼어요. 잠시 후 다시 시도해주세요.';
   }

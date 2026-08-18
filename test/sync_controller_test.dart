@@ -42,7 +42,7 @@ TasteEntry _taste(String id, DateTime createdAt) {
     memo: '',
     loved: false,
     rating: 4,
-    experiencedAt: createdAt,
+    experienceDate: TasteExperienceDate.fromLocalDateTime(createdAt),
     createdAt: createdAt,
   );
 }
@@ -102,6 +102,9 @@ class _FakeAuthGateway implements AuthGateway {
 
   @override
   Future<void> updatePassword(String password) async {}
+
+  @override
+  Future<void> signInWithGoogle() async {}
 
   @override
   Future<void> signOut() async {

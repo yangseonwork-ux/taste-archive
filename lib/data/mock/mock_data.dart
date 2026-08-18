@@ -14,7 +14,9 @@ abstract final class MockData {
       memo: '리코타의 고소함과 레몬의 상큼함이 같이 느껴지는 조합이 좋았다.',
       loved: true,
       rating: 4.8,
-      experiencedAt: DateTime.now().subtract(const Duration(days: 2)),
+      experienceDate: TasteExperienceDate.fromLocalDateTime(
+        DateTime.now().subtract(const Duration(days: 2)),
+      ),
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
     ),
     TasteEntry(
@@ -28,7 +30,9 @@ abstract final class MockData {
       memo: '버섯의 구운 향이 진하고 파스타가 쫄깃해서 좋았다.',
       loved: false,
       rating: 4.2,
-      experiencedAt: DateTime.now().subtract(const Duration(days: 5)),
+      experienceDate: TasteExperienceDate.fromLocalDateTime(
+        DateTime.now().subtract(const Duration(days: 5)),
+      ),
       createdAt: DateTime.now().subtract(const Duration(days: 5)),
     ),
     TasteEntry(
@@ -42,7 +46,9 @@ abstract final class MockData {
       memo: '복숭아의 산뜻함과 견과류의 고소함이 균형 잡혀 있었다.',
       loved: true,
       rating: 4.6,
-      experiencedAt: DateTime.now().subtract(const Duration(days: 9)),
+      experienceDate: TasteExperienceDate.fromLocalDateTime(
+        DateTime.now().subtract(const Duration(days: 9)),
+      ),
       createdAt: DateTime.now().subtract(const Duration(days: 9)),
     ),
   ];

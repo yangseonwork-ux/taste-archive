@@ -3,31 +3,35 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../core/utils/id_generator.dart';
-import '../data/mock/mock_data.dart';
 import '../domain/models/recipe.dart';
 import '../domain/models/taste_entry.dart';
+import '../domain/models/taste_insight.dart';
 import '../domain/models/taste_profile.dart';
 import '../domain/models/user_data.dart';
 import '../domain/repositories/recipe_repository.dart';
 import '../domain/repositories/taste_repository.dart';
 import '../domain/services/recommendation_engine.dart';
 import '../domain/services/taste_profile_calculator.dart';
+import '../domain/services/taste_insight_calculator.dart';
 
 class AppState extends ChangeNotifier {
   AppState({
     required TasteRepository repository,
     required RecipeRepository recipeRepository,
     TasteProfileCalculator profileCalculator = const TasteProfileCalculator(),
+    TasteInsightCalculator insightCalculator = const TasteInsightCalculator(),
     RecommendationEngine recommendationEngine =
         const RuleBasedRecommendationEngine(),
   })  : _repository = repository,
         _recipeRepository = recipeRepository,
         _profileCalculator = profileCalculator,
+        _insightCalculator = insightCalculator,
         _recommendationEngine = recommendationEngine;
 
   final TasteRepository _repository;
   final RecipeRepository _recipeRepository;
   final TasteProfileCalculator _profileCalculator;
+  final TasteInsightCalculator _insightCalculator;
   final RecommendationEngine _recommendationEngine;
 
   bool isLoading = true;
@@ -54,6 +58,12 @@ class AppState extends ChangeNotifier {
         },
       );
 
+  TasteInsight get tasteInsight => _insightCalculator.calculate(
+        tastes: tastes,
+        madeRecords: madeRecords,
+        profile: tasteProfile,
+      );
+
   List<RecommendationResult> recommendations({
     int? availableTimeMinutes,
     bool makeNow = false,
@@ -75,7 +85,7 @@ class AppState extends ChangeNotifier {
     recipes = await _recipeRepository.loadAll();
     final stored = loadResult.data;
     if (stored == null) {
-      tastes = List.of(MockData.tastes);
+      tastes = [];
     } else {
       tastes = stored.tastes;
       wantToMake = stored.wantToMake;
@@ -167,7 +177,7 @@ class AppState extends ChangeNotifier {
           memo: memo,
           loved: wouldMakeAgain,
           rating: rating,
-          experiencedAt: now,
+          experienceDate: TasteExperienceDate.fromLocalDateTime(now),
           createdAt: now,
           recipeId: recipe.id,
           madeRecordId: record.id,

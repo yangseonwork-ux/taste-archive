@@ -13,7 +13,7 @@
 - Want to Make와 Made It 기록
 - 누적된 기록에서 계산되는 Taste Profile
 - 기기 내 데이터와 사용자 사진 영구 저장
-- 선택형 이메일 계정과 여러 기기 클라우드 동기화
+- 선택형 Google·이메일 계정과 여러 기기 클라우드 동기화
 
 ## 디자인 시스템
 
@@ -44,7 +44,7 @@ lib/
 ## Supabase 계정과 동기화
 
 - 계정은 선택 사항입니다. 로그인하지 않아도 기록, 탐색, 추천 기능을 모두 사용할 수 있습니다.
-- 이메일과 비밀번호로 가입·로그인하며, 세션은 Supabase SDK가 기기에 복원합니다.
+- Google 또는 이메일과 비밀번호로 가입·로그인하며, 세션은 Supabase SDK가 기기에 복원합니다.
 - 첫 로그인에서는 기기의 기록과 해당 계정의 클라우드 기록을 ID 기준으로 병합합니다.
 - 이후 변경은 로컬 저장 성공 후 자동 업로드되며, 마이페이지의 `Account & Sync`에서 상태 확인과 수동 동기화가 가능합니다.
 - Taste 데이터는 사용자별 한 행으로 저장되고, 사진은 비공개 `taste-images` 버킷에 저장됩니다.
@@ -82,7 +82,8 @@ flutter test
 ## 배포
 
 - 최신 버전: https://yangseonwork-ux.github.io/taste-archive/
+- v1.2.0 고정 버전: https://yangseonwork-ux.github.io/taste-archive/v1.2.0/
 - v1.1.0 고정 버전: https://yangseonwork-ux.github.io/taste-archive/v1.1.0/
 - v1.0.0 고정 버전: https://yangseonwork-ux.github.io/taste-archive/v1.0.0/
 - 전체 버전 목록: https://yangseonwork-ux.github.io/taste-archive/versions/
-- 최신 GitHub Release: https://github.com/yangseonwork-ux/taste-archive/releases/tag/v1.1.0
+- 최신 GitHub Release: https://github.com/yangseonwork-ux/taste-archive/releases/tag/v1.2.0

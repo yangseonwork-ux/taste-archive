@@ -22,13 +22,37 @@ void main() {
       recipeRepository: const MockRecipeRepository(),
     );
     await state.initialize();
-    final before = List<TasteEntry>.of(state.tastes);
-
-    final saved = await state.toggleLoved(state.tastes.first);
+    final now = DateTime(2026, 8, 18);
+    final saved = await state.addTaste(TasteEntry(
+      id: 'taste-1',
+      name: 'Test taste',
+      imagePath: 'assets/images/lemon_ricotta_toast.png',
+      category: TasteCategory.food,
+      flavorTagIds: const ['fresh'],
+      textureTagIds: const ['crispy'],
+      source: '',
+      memo: '',
+      loved: false,
+      rating: null,
+      experienceDate: TasteExperienceDate.fromLocalDateTime(now),
+      createdAt: now,
+    ));
 
     expect(saved, isFalse);
-    expect(state.tastes.first.loved, before.first.loved);
+    expect(state.tastes, isEmpty);
     expect(state.persistenceMessage, '테스트 저장 실패');
+  });
+
+  test('does not use sample tastes as a new user archive', () async {
+    final state = AppState(
+      repository: _FailingTasteRepository(),
+      recipeRepository: const MockRecipeRepository(),
+    );
+
+    await state.initialize();
+
+    expect(state.tastes, isEmpty);
+    expect(state.tasteInsight.hasEvidence, isFalse);
   });
 
   test('loads recipes through RecipeRepository during initialization',

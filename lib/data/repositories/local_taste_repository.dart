@@ -12,7 +12,7 @@ class LocalTasteRepository implements TasteRepository {
 
   final StoredUserDataCodec _codec;
 
-  static const _schemaVersion = 1;
+  static const _schemaVersion = 2;
   static const _primaryKey = 'taste_archive_user_data_v2';
   static const _backupKey = 'taste_archive_user_data_v2_backup';
   static const _corruptedKey = 'taste_archive_user_data_v2_corrupted';
@@ -25,13 +25,24 @@ class LocalTasteRepository implements TasteRepository {
 
     if (primary != null && primary.isNotEmpty) {
       try {
-        return TasteDataLoadResult.loaded(_decodeEnvelope(primary));
+        final decoded = _decodeEnvelope(primary);
+        if (decoded.schemaVersion < _schemaVersion) {
+          final saved = await preferences.setString(
+            _primaryKey,
+            _encode(decoded.data),
+          );
+          return TasteDataLoadResult.migrated(
+            decoded.data,
+            message: saved ? null : '기록은 불러왔지만 새 날짜 형식으로 옮기지 못했어요.',
+          );
+        }
+        return TasteDataLoadResult.loaded(decoded.data);
       } catch (_) {
         await preferences.setString(_corruptedKey, primary);
         final backup = preferences.getString(_backupKey);
         if (backup != null && backup.isNotEmpty) {
           try {
-            final recovered = _decodeEnvelope(backup);
+            final recovered = _decodeEnvelope(backup).data;
             final restored =
                 await preferences.setString(_primaryKey, _encode(recovered));
             return TasteDataLoadResult.recovered(
@@ -99,13 +110,16 @@ class LocalTasteRepository implements TasteRepository {
     });
   }
 
-  StoredUserData _decodeEnvelope(String raw) {
+  _DecodedEnvelope _decodeEnvelope(String raw) {
     final envelope = jsonDecode(raw) as Map<String, dynamic>;
     final schemaVersion = envelope['schemaVersion'] as int?;
-    if (schemaVersion != _schemaVersion) {
+    if (schemaVersion == null || schemaVersion < 1 || schemaVersion > 2) {
       throw const FormatException('Unsupported taste data schema.');
     }
-    return _decodeData(envelope['data'] as Map<String, dynamic>);
+    return _DecodedEnvelope(
+      schemaVersion: schemaVersion,
+      data: _decodeData(envelope['data'] as Map<String, dynamic>),
+    );
   }
 
   Map<String, dynamic> _encodeData(StoredUserData data) {
@@ -115,4 +129,11 @@ class LocalTasteRepository implements TasteRepository {
   StoredUserData _decodeData(Map<String, dynamic> json) {
     return _codec.decode(json);
   }
+}
+
+class _DecodedEnvelope {
+  const _DecodedEnvelope({required this.schemaVersion, required this.data});
+
+  final int schemaVersion;
+  final StoredUserData data;
 }

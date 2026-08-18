@@ -28,19 +28,27 @@ class TasteTagChip extends StatelessWidget {
     final group = _groupColors(tag.group, tag.id);
     final filled =
         !texture && (variant == TasteTagVariant.analytical || selected);
-    final background = filled ? group.background : AppColors.secondarySurface;
-    final border = texture || (!filled && !compact)
-        ? AppColors.neutralTagBorder
-        : Colors.transparent;
+    final interactive = onTap != null;
+    final background = texture
+        ? (selected ? const Color(0xFFE7E7E3) : AppColors.surface)
+        : (filled ? group.background : AppColors.secondarySurface);
+    final border = texture
+        ? (selected ? const Color(0xFFB8B7B2) : AppColors.border)
+        : (!filled && !compact
+            ? AppColors.neutralTagBorder
+            : Colors.transparent);
 
     final content = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      constraints: const BoxConstraints(minHeight: 32),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      constraints: BoxConstraints(minHeight: interactive ? 44 : 32),
+      padding: EdgeInsets.symmetric(
+        horizontal: interactive ? 14 : 11,
+        vertical: interactive ? 10 : 7,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: border, width: selected ? 1.5 : 1),
+        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -61,18 +69,15 @@ class TasteTagChip extends StatelessWidget {
           ],
           Text(
             tag.label,
+            textAlign: TextAlign.center,
             style: AppTheme.english(
-              size: 12,
-              weight: variant == TasteTagVariant.selectable
-                  ? FontWeight.w700
-                  : FontWeight.w500,
-              color: filled ? group.text : AppColors.neutralTagText,
+              size: interactive ? 14 : 12,
+              weight: interactive ? FontWeight.w700 : FontWeight.w500,
+              color: texture
+                  ? AppColors.text
+                  : (filled ? group.text : AppColors.neutralTagText),
             ),
           ),
-          if (selected && !compact) ...[
-            const SizedBox(width: 5),
-            Icon(Icons.check_rounded, size: 15, color: group.text),
-          ],
         ],
       ),
     );

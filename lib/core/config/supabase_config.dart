@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 abstract final class SupabaseConfig {
   static const url = String.fromEnvironment(
     'SUPABASE_URL',
@@ -15,4 +17,9 @@ abstract final class SupabaseConfig {
     'SUPABASE_EMAIL_REDIRECT_URL',
     defaultValue: 'https://yangseonwork-ux.github.io/taste-archive/',
   );
+
+  static String get resolvedAuthRedirectUrl {
+    if (!kIsWeb) return emailRedirectUrl;
+    return Uri.base.replace(query: null, fragment: null).toString();
+  }
 }

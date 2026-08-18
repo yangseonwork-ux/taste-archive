@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../state/auth_scope.dart';
+import '../../state/entry_scope.dart';
 import '../../state/sync_controller.dart';
 import '../../state/sync_scope.dart';
 
@@ -124,7 +125,15 @@ class _AuthFormState extends State<_AuthForm> {
           ],
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: auth.isBusy ? null : () => Navigator.of(context).pop(),
+            onPressed: auth.isBusy
+                ? null
+                : () async {
+                    final continued =
+                        await EntryScope.of(context).continueAsGuest();
+                    if (continued && context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
             child: const Text('게스트로 계속하기'),
           ),
           const SizedBox(height: 8),
@@ -273,7 +282,10 @@ class _SignedInAccountView extends StatelessWidget {
                 ? null
                 : () async {
                     final success = await auth.signOut();
-                    if (success && context.mounted) Navigator.of(context).pop();
+                    if (success && context.mounted) {
+                      await EntryScope.maybeOf(context)?.requireAccessChoice();
+                      if (context.mounted) Navigator.of(context).pop();
+                    }
                   },
             child: const Text('로그아웃'),
           ),

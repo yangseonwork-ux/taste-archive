@@ -74,7 +74,7 @@ void main() {
       memo: record.memo,
       loved: record.wouldMakeAgain,
       rating: record.rating,
-      experiencedAt: madeAt,
+      experienceDate: TasteExperienceDate.fromLocalDateTime(madeAt),
       createdAt: madeAt,
       recipeId: record.recipeId,
       madeRecordId: record.id,

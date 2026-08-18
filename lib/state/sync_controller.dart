@@ -33,6 +33,7 @@ class SyncController extends ChangeNotifier {
   ArchiveSyncStatus status = ArchiveSyncStatus.signedOut;
   DateTime? lastSyncedAt;
   String? message;
+  bool initialSyncComplete = true;
   int _observedRevision = 0;
   String? _activeAccountId;
   bool _applyingCloudData = false;
@@ -62,11 +63,13 @@ class SyncController extends ChangeNotifier {
     _activeAccountId = accountId;
     _debounce?.cancel();
     if (accountId == null) {
+      initialSyncComplete = true;
       status = ArchiveSyncStatus.signedOut;
       message = null;
       notifyListeners();
       return;
     }
+    initialSyncComplete = false;
     status = ArchiveSyncStatus.idle;
     notifyListeners();
     unawaited(syncNow(initialSignIn: true));
@@ -126,11 +129,13 @@ class SyncController extends ChangeNotifier {
       }
       lastSyncedAt = saved.updatedAt;
       status = ArchiveSyncStatus.synced;
+      if (initialSignIn) initialSyncComplete = true;
       message = 'Taste Archive가 안전하게 동기화됐어요.';
       notifyListeners();
       return true;
     } catch (_) {
       _applyingCloudData = false;
+      if (initialSignIn) initialSyncComplete = true;
       status = ArchiveSyncStatus.error;
       message = '기기에는 저장됐지만 클라우드 동기화에 실패했어요.';
       notifyListeners();
